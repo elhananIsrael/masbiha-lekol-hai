@@ -7,6 +7,7 @@ import MyAppBar from "./components/MyAppBar/MyAppBar";
 import React from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import ProductDetails from "./pages/ProductDetails";
+import Admin from "./pages/Admin";
 // import { BrowserRouter as Router, Routes, Route, Link } from "react-router-dom";
 
 const getAllCategories = (productsArray) => {
@@ -123,12 +124,11 @@ function App() {
         body: JSON.stringify({ quantity: newQuantity }),
       };
       fetch(`/api/products/${_id}`, options)
-        .then((response) => {
-          // console.log(response);
-          return response.json();
-        })
-        .then((result) => {
-          // console.log(result);
+        .then((response) => response.json())
+        .then((productUpdated) => {
+          // console.log("productUpdated", productUpdated);
+          // newCartArr[cartProductIndex] = productUpdated;
+          // setProductsArr(newCartArr);
           updateCart(newCartArr);
         })
         .catch((error) => {
@@ -162,12 +162,11 @@ function App() {
         body: JSON.stringify({ quantity: newQuantity }),
       };
       fetch(`/api/products/${_id}`, options)
-        .then((response) => {
-          // console.log(response);
-          return response.json();
-        })
-        .then((result) => {
-          // console.log(result);
+        .then((response) => response.json())
+        .then((productUpdated) => {
+          // console.log("productUpdated", productUpdated);
+          // newCartArr[cartProductIndex] = productUpdated;
+          // setProductsArr(newCartArr);
           updateCart(newCartArr);
         })
         .catch((error) => {
@@ -239,6 +238,10 @@ function App() {
               element={<ProductDetails productsArr={productsArr} />}
             />
             <Route path="/about" element={<About />} />
+            <Route
+              path="/admin"
+              element={<Admin productsArr={productsArr} />}
+            />
             {/* <Route path="/users">
             <Users />
           </Route> */}

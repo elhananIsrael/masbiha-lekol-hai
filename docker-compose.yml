@@ -1,0 +1,50 @@
+services:
+  app:
+    build: .
+    container_name: masbiha-server
+    ports:
+      - "5000:5000"
+      - "9229:9229"
+      - "3000:3000"
+    # שימוש ב-nodemon לטעינה מחדש אוטומטית בכל שמירת קוד
+    command: ["npx", "nodemon", "--inspect=0.0.0.0:9229", "server.js"]
+    environment:
+      - PORT=5000
+      - MONGO_URL=mongodb://mongo:27017/masbiha_lekol_hay
+    depends_on:
+      - mongo
+    volumes:
+      # סנכרון כל תיקיית ה-Backend, תוך החרגת node_modules ו-client
+      - .:/app
+      - /app/node_modules
+      - /app/client
+    restart: unless-stopped
+
+  client:
+    image: masbiha-client:latest
+    container_name: masbiha-client
+    network_mode: "service:app"
+    environment:
+      - PORT=3000
+      - CHOKIDAR_USEPOLLING=true
+      - WDS_SOCKET_PORT=0
+    volumes:
+      - ./client/src:/app/src
+      - ./client/public:/app/public
+    stdin_open: true
+    tty: true
+    depends_on:
+      - app
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:6.0
+    container_name: masbiha-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
