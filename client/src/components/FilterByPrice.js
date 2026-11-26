@@ -2,24 +2,8 @@ import PropTypes from "prop-types";
 import { styled } from "@mui/material/styles";
 import Slider, { SliderThumb } from "@mui/material/Slider";
 import Typography from "@mui/material/Typography";
-import Tooltip from "@mui/material/Tooltip";
 import { Box } from "@mui/material";
-import MyContext from "../MyContext";
-import { useContext, useEffect, useState } from "react";
-function ValueLabelComponent(props) {
-  const { children, value } = props;
-
-  return (
-    <Tooltip enterTouchDelay={0} placement="bottom" title={value}>
-      {children}
-    </Tooltip>
-  );
-}
-
-ValueLabelComponent.propTypes = {
-  children: PropTypes.element.isRequired,
-  value: PropTypes.number.isRequired,
-};
+import { useShopContext } from "../MyContext";
 
 const AirbnbSlider = styled(Slider)(({ theme }) => ({
   color: "#3a8589",
@@ -67,57 +51,37 @@ AirbnbThumbComponent.propTypes = {
   children: PropTypes.node,
 };
 
-// function valuetext(value) {
-//   return `$${value}`;
-// }
-// let beforeChange = null;
-
 function FilterByPrice() {
-  //   const classes = useStyles();
-  const [, , , , , [minPrice, maxPrice], , , setPricesRangeLocal, , , , , ,] =
-    useContext(MyContext);
-  // console.log([minPrice, maxPrice]);
-  // console.log([minPriceLocal, maxPriceLocal]);
-  const [currentValue, setCurrentValue] = useState([minPrice, maxPrice]);
+  const {
+    pricesRange: [minPrice, maxPrice],
+    pricesRangeLocal,
+    setPricesRangeLocal,
+  } = useShopContext();
 
   const handleChange = (event, newValue) => {
-    setCurrentValue([...newValue]);
     setPricesRangeLocal([...newValue]);
   };
 
-  useEffect(() => {
-    // console.log([minPrice, maxPrice]);
-    setCurrentValue([minPrice, maxPrice]);
-
-    ///////////////////////
-    setPricesRangeLocal([minPrice, maxPrice]);
-  }, [minPrice, maxPrice]);
-
   return (
-    <Box sx={{ width: 125, marginLeft: "10px" }}>
-      <Typography gutterBottom>Filter By Price</Typography>
+    <Box sx={{ width: 170, marginLeft: "10px" }}>
+      <Typography gutterBottom variant="body2">
+        Filter By Price (${pricesRangeLocal[0]} - ${pricesRangeLocal[1]})
+      </Typography>
       <AirbnbSlider
-        value={currentValue}
+        value={pricesRangeLocal}
         onChange={handleChange}
-        // onChangeCommitted={handleChangeCommitted}
         valueLabelDisplay="auto"
         max={maxPrice}
         min={minPrice}
         components={{
-          // ValueLabel: ValueLabelComponent,
           Thumb: AirbnbThumbComponent,
         }}
         disableSwap
         getAriaLabel={(index) =>
           index === 0 ? "Minimum price" : "Maximum price"
         }
-        // defaultValue={[minPrice, maxPrice]}
       />
-
-      {/* </div> */}
     </Box>
-
-    // {/* </ThemeProvider> */}
   );
 }
 

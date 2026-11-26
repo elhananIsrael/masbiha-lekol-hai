@@ -9,7 +9,6 @@ import {
   GridToolbarExport,
   useGridApiContext,
   useGridSelector,
-  gridPageSelector,
   gridPageCountSelector,
   gridPageSizeSelector,
 } from "@mui/x-data-grid";
@@ -17,24 +16,22 @@ import {
 function EditToolbar(props) {
   const { setRows, setRowModesModel } = props;
   const apiRef = useGridApiContext();
-  const page = useGridSelector(apiRef, gridPageSelector);
   const pageCount = useGridSelector(apiRef, gridPageCountSelector);
   const pageSize = useGridSelector(apiRef, gridPageSizeSelector);
 
   const handleClick = () => {
-    const id = `${Math.random() * 1000000000000000000}`;
-    // console.log("id",id);
+    const id = `temp-${Date.now()}`;
     setRows((oldRows) => [
       ...oldRows,
       {
         id,
         title: "",
-        price: "",
+        price: 0,
         description: "",
-        category: "",
+        category: "electronics",
         image: "",
-        rate: "",
-        count: "",
+        rate: 0,
+        count: 0,
         isNew: true,
       },
     ]);
@@ -42,20 +39,17 @@ function EditToolbar(props) {
       ...oldModel,
       [id]: { mode: GridRowModes.Edit, fieldToFocus: "title" },
     }));
-    console.log("pageCount", pageCount);
-    if (apiRef.current.getRowsCount() === pageSize) apiRef.current.setPage(1);
-    else apiRef.current.setPage(pageCount - 1);
-    console.log("pageSize", pageSize);
-    console.log("pageCount", pageCount);
-    console.log("page", page);
-    console.log("rows count", apiRef.current.getRowsCount());
 
-    document
-      .querySelector(".MuiDataGrid-virtualScroller")
-      .scrollTo(
-        0,
-        document.querySelector(".MuiDataGrid-virtualScroller").scrollHeight
-      );
+    if (apiRef.current.getRowsCount() === pageSize) {
+      apiRef.current.setPage(1);
+    } else if (pageCount > 0) {
+      apiRef.current.setPage(pageCount - 1);
+    }
+
+    const scroller = document.querySelector(".MuiDataGrid-virtualScroller");
+    if (scroller) {
+      scroller.scrollTo(0, scroller.scrollHeight);
+    }
   };
 
   return (
@@ -65,8 +59,6 @@ function EditToolbar(props) {
       <GridToolbarDensitySelector />
       <GridToolbarExport
         printOptions={{
-          // hideFooter: true,
-          // hideToolbar: true,
           disableToolbarButton: true,
         }}
       />

@@ -1,49 +1,74 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
+import { Alert, Box, Button, Typography } from "@mui/material";
 import Header from "../components/Header/Header";
 import Loader from "../components/Loader/Loader";
 import Products from "../components/Products/Products";
+import { useShopContext } from "../MyContext";
 
-const myDate = () => {
-  const date = new Date();
-  const hours = date.getHours();
-  let timeOfDay;
-  if (hours < 12) {
-    timeOfDay = "Morning";
-  } else if (hours >= 12 && hours < 17) {
-    timeOfDay = "Afternoon";
-  } else {
-    timeOfDay = "Night";
-  }
-  return timeOfDay;
+const getTimeOfDay = () => {
+  const hours = new Date().getHours();
+  if (hours < 12) return "Morning";
+  if (hours < 17) return "Afternoon";
+  return "Night";
 };
 
-function Home({ productsArr, allCategories, setFilterBy_categories }) {
-  const h1Ref = useRef(null);
-  useEffect(() => {
-    // console.log("HOME");
-    setFilterBy_categories("all");
+function Home() {
+  const {
+    productsArr,
+    allCategories,
+    setFilterBy_categories,
+    isLoading,
+    fetchError,
+    reloadProducts,
+  } = useShopContext();
 
-    if ((h1Ref !== undefined || h1Ref !== null) && h1Ref.current)
-      h1Ref.current.firstChild.data += ` - Good ${myDate()}!`;
-  }, []);
+  useEffect(() => {
+    setFilterBy_categories("all");
+  }, [setFilterBy_categories]);
+
+  if (isLoading) {
+    return (
+      <>
+        <h1>WELCOME! - Good {getTimeOfDay()}!</h1>
+        <Loader />
+      </>
+    );
+  }
+
+  if (fetchError) {
+    return (
+      <Box sx={{ py: 4 }}>
+        <Alert
+          severity="error"
+          action={
+            <Button color="inherit" size="small" onClick={reloadProducts}>
+              Retry
+            </Button>
+          }
+        >
+          {fetchError}
+        </Alert>
+      </Box>
+    );
+  }
+
+  if (productsArr.length === 0) {
+    return (
+      <Box sx={{ py: 6, textAlign: "center" }}>
+        <Typography variant="h5" color="text.secondary">
+          No products available yet.
+        </Typography>
+      </Box>
+    );
+  }
+
   return (
     <>
-      {productsArr.length > 0 && allCategories.length > 0 ? (
-        <>
-          <Header
-            header_categories={allCategories}
-            setFilterBy_categories={setFilterBy_categories}
-          >
-            I am Children of Header!
-          </Header>
-          <Products />
-        </>
-      ) : (
-        <>
-          <h1 ref={h1Ref}>WELCOME!</h1>
-          <Loader />
-        </>
-      )}
+      <Header
+        header_categories={allCategories}
+        setFilterBy_categories={setFilterBy_categories}
+      />
+      <Products />
     </>
   );
 }

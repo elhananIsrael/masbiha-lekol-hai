@@ -1,9 +1,8 @@
 import TextField from "@mui/material/TextField";
-import { useContext } from "react";
-import MyContext from "../MyContext";
+import { useShopContext } from "../MyContext";
 
 function SortBy() {
-  const [, , , , , , , , , , setSortBy, , , ,] = useContext(MyContext);
+  const { sortBy, setSortBy } = useShopContext();
 
   return (
     <TextField
@@ -11,6 +10,7 @@ function SortBy() {
       sx={{ marginRight: "10px" }}
       size="small"
       label="Sort By:"
+      value={sortBy}
       onChange={(e) => {
         setSortBy(e.target.value);
       }}
@@ -25,11 +25,6 @@ function SortBy() {
       <option value="sortPriceHighToLow">Price, high to low</option>
       <option value="sortBestSelling">Best Selling</option>
       <option value="sortFeatured">Featured</option>
-      {/* <option value="/">Date, new to old</option> */}
-      {/* <option value="/">Date, old to new</option> */}
-      {/* <option key="all" value="all">
-        all
-      </option> */}
     </TextField>
   );
 }

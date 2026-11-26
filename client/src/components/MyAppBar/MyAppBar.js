@@ -8,7 +8,6 @@ import Typography from "@mui/material/Typography";
 import Menu from "@mui/material/Menu";
 import MenuIcon from "@mui/icons-material/Menu";
 import Container from "@mui/material/Container";
-// import Avatar from "@mui/material/Avatar";
 import Button from "@mui/material/Button";
 import Tooltip from "@mui/material/Tooltip";
 import MenuItem from "@mui/material/MenuItem";
@@ -17,10 +16,10 @@ import MyCartDrawer from "../MyCartDrawer";
 import { Link } from "react-router-dom";
 
 const pages = [
-  { title: "Home", path: "" },
-  { title: "About", path: "about" },
+  { title: "Home", path: "/" },
+  { title: "About", path: "/about" },
+  { title: "Admin", path: "/admin" },
 ];
-const settings = ["Profile", "Account", "Dashboard", "Logout"];
 
 const MyAppBar = () => {
   const [anchorElNav, setAnchorElNav] = React.useState(null);
@@ -45,63 +44,11 @@ const MyAppBar = () => {
     <AppBar position="sticky" className="MyAppBar">
       <Container maxWidth="xl">
         <Toolbar disableGutters>
-          {/* <Box sx={{ flexGrow: 0 }}>
-            <Tooltip title="MY NEW CART">
-              <IconButton onClick={handleOpenMyCartDrawer} sx={{ p: 0 }}>
-                 <Avatar alt="Remy Sharp" src="/static/images/avatar/2.jpg" /> 
-                <AccountCircle />
-              </IconButton>
-            </Tooltip>
-            <Menu
-              sx={{ mt: "45px" }}
-              id="menu-appbar"
-              anchorEl={anchorElUser}
-              anchorOrigin={{
-                vertical: "top",
-                horizontal: "right",
-              }}
-              keepMounted
-              transformOrigin={{
-                vertical: "top",
-                horizontal: "right",
-              }}
-              open={Boolean(anchorElUser)}
-              onClose={handleCloseMyCartDrawer}
-            >
-              {settings.map((setting) => (
-                <MenuItem key={setting} onClick={handleCloseMyCartDrawer}>
-                  <Typography textAlign="center">{setting}</Typography>
-                </MenuItem>
-              ))}
-            </Menu>
-          </Box> */}
-
-          {/* <Box sx={{ flexGrow: 0 }}>
-            <Tooltip title="Open My Cart">
-              <MenuItem>
-                <IconButton
-                  size="large"
-                  aria-label="show My Cart"
-                  color="inherit"
-                >
-                  {cartArr.length > 0 ? (
-                    <Badge badgeContent={cartArr.length} color="error">
-                      <ShoppingCartIcon />
-                    </Badge>
-                  ) : (
-                    <ShoppingCartOutlinedIcon />
-                  )}
-                </IconButton>
-                <p>MY CART</p>
-              </MenuItem>
-            </Tooltip>
-          </Box> */}
-
           <MyCartDrawer />
           <Box sx={{ flexGrow: 1, display: { xs: "flex", md: "none" } }}>
             <IconButton
               size="large"
-              aria-label="account of current user"
+              aria-label="navigation menu"
               aria-controls="menu-appbar"
               aria-haspopup="true"
               onClick={handleOpenNavMenu}
@@ -165,21 +112,25 @@ const MyAppBar = () => {
             variant="h6"
             noWrap
             component="div"
-            sx={{ mr: 6, display: { xs: "none", md: "flex" } }}
+            sx={{ mr: 4, display: { xs: "none", md: "flex" } }}
           >
             משביע לכל חי
           </Typography>
 
           <Box sx={{ flexGrow: 0 }}>
-            <Tooltip title="Open settings">
-              <IconButton onClick={handleOpenUserMenu} sx={{ p: 0 }}>
-                {/* <Avatar alt="Remy Sharp" src="/static/images/avatar/2.jpg" /> */}
+            <Tooltip title="Quick navigation">
+              <IconButton
+                onClick={handleOpenUserMenu}
+                sx={{ p: 0 }}
+                color="inherit"
+                aria-label="quick navigation menu"
+              >
                 <AccountCircle />
               </IconButton>
             </Tooltip>
             <Menu
               sx={{ mt: "45px" }}
-              id="menu-appbar"
+              id="menu-user-appbar"
               anchorEl={anchorElUser}
               anchorOrigin={{
                 vertical: "top",
@@ -193,9 +144,14 @@ const MyAppBar = () => {
               open={Boolean(anchorElUser)}
               onClose={handleCloseUserMenu}
             >
-              {settings.map((setting) => (
-                <MenuItem key={setting} onClick={handleCloseUserMenu}>
-                  <Typography textAlign="center">{setting}</Typography>
+              {pages.map((page) => (
+                <MenuItem
+                  key={page.title}
+                  onClick={handleCloseUserMenu}
+                  component={Link}
+                  to={page.path}
+                >
+                  <Typography textAlign="center">{page.title}</Typography>
                 </MenuItem>
               ))}
             </Menu>

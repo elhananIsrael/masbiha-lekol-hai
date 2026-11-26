@@ -1,14 +1,11 @@
-import { useContext } from "react";
-import MyContext from "../../MyContext";
+import { useShopContext } from "../../MyContext";
+import Button from "@mui/material/Button";
 import "./CartSummary.css";
 
 function CartSummary() {
-  const [, , , , , , , , , , , totalPrice, shipping, total] =
-    useContext(MyContext);
+  const { totalPrice, shipping, total, cartLength, clearCart } =
+    useShopContext();
   return (
-    // <aside className="col-lg-3">
-    //   <div className="card" style={{ position: "sticky", top: "0" }}>
-    //     <div className="card-body">
     <>
       <dl className="dlist-align">
         <dt>Total price:</dt>
@@ -16,7 +13,7 @@ function CartSummary() {
       </dl>
       <dl className="dlist-align">
         <dt>Shipping:</dt>
-        <dd className="text-right ml-3">${shipping}</dd>
+        <dd className="text-right ml-3">${cartLength > 0 ? shipping : "0.00"}</dd>
       </dl>
       <dl className="dlist-align">
         <dt>Total:</dt>
@@ -24,17 +21,24 @@ function CartSummary() {
           <strong>${total}</strong>
         </dd>
       </dl>
-      {/* <hr /> */}
       <span
         style={{ pointerEvents: "none" }}
         className="btn btn-out btn-success btn-square btn-main mt-2"
       >
         Good Luck Shopping!
       </span>
+      {cartLength > 0 && (
+        <Button
+          size="small"
+          color="error"
+          variant="text"
+          onClick={clearCart}
+          sx={{ mt: 1, width: "100%" }}
+        >
+          Clear Cart
+        </Button>
+      )}
     </>
-    //     </div>
-    //   </div>
-    // </aside>
   );
 }
 

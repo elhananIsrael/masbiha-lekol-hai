@@ -1,32 +1,22 @@
 import Box from "@mui/material/Box";
 import Drawer from "@mui/material/Drawer";
 import Button from "@mui/material/Button";
-// import IconButton from "@mui/material/IconButton";
-// import Tooltip from "@mui/material/Tooltip";
-// import MenuItem from "@mui/material/MenuItem";
 import List from "@mui/material/List";
 import Divider from "@mui/material/Divider";
 import ListItem from "@mui/material/ListItem";
-// import ListItemIcon from "@mui/material/ListItemIcon";
 import ListItemText from "@mui/material/ListItemText";
-// import InboxIcon from "@mui/icons-material/MoveToInbox";
 import ShoppingCartOutlinedIcon from "@mui/icons-material/ShoppingCartOutlined";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import { Badge, ListItemAvatar, Typography } from "@mui/material";
-// import { Avatar, Badge, ListItemAvatar, Typography } from "@mui/material";
-
-import MyContext from "../MyContext";
-// import CartProduct from "./CartProduct/CartProduct";
+import { useShopContext } from "../MyContext";
 import AddReductItemCart from "./AddReductItemCart/AddReductItemCart";
-import { useContext, useState } from "react";
+import { useState } from "react";
 import CartSummary from "./CartSummary/CartSummary";
 
 const MyCartDrawer = () => {
-  const [productsArr, , cartLength, , , , , , , , , , , ,] =
-    useContext(MyContext);
+  const { cartItems, cartLength } = useShopContext();
   const [drawerState, setDrawerState] = useState(false);
-  // console.log("MyCartDrawer", cartLength);
-  // console.log("productsArr", productsArr);
+
   const toggleDrawer = (open) => (event) => {
     if (
       event.type === "keydown" &&
@@ -40,100 +30,78 @@ const MyCartDrawer = () => {
 
   const list = () => (
     <Box
-      sx={{ width: 250 }}
+      sx={{ width: 280 }}
       role="presentation"
-      //   onClick={toggleDrawer(false)}
       onKeyDown={toggleDrawer(false)}
     >
-      <List
-        sx={{ width: "100%", maxWidth: "360", bgcolor: "background.paper" }}
-      >
-        {productsArr.length > 0 &&
-          cartLength > 0 &&
-          productsArr
-            .filter((product) => product.quantity > 0)
-            .map((cartItem) => (
-              <ListItem alignItems="flex-start" key={cartItem._id}>
-                <ListItemAvatar>
-                  {/* <Avatar
-                  alt="Remy Sharp"
+      {cartItems.length === 0 ? (
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ p: 3, textAlign: "center" }}
+        >
+          Your cart is empty.
+        </Typography>
+      ) : (
+        <List
+          sx={{ width: "100%", maxWidth: 360, bgcolor: "background.paper" }}
+        >
+          {cartItems.map((cartItem) => (
+            <ListItem alignItems="flex-start" key={cartItem._id}>
+              <ListItemAvatar>
+                <img
+                  alt={cartItem.title}
                   src={cartItem.image}
-                  variant="rounded"
-                  sx={{ width: "50px", height: "50px" }}
-                /> */}
-                  {/* <div> */}
-                  <img
-                    alt="Cart Item"
-                    src={cartItem.image}
-                    // style={{ width: "40px", paddingRight: "20px" }}
-                    style={{
-                      // paddingLeft: "5px",
-                      paddingRight: "5px",
-                      width: "50px",
-                      height: "50px",
-                    }}
+                  style={{
+                    paddingRight: "5px",
+                    width: "50px",
+                    height: "50px",
+                    objectFit: "contain",
+                  }}
+                />
+              </ListItemAvatar>
+              <div style={{ flexDirection: "column" }}>
+                <ListItemText primary={cartItem.title} />
+                <Box sx={{ display: "flex", flexDirection: "column" }}>
+                  <Typography
+                    sx={{ display: "inline", alignSelf: "left", mb: 1 }}
+                    component="span"
+                    variant="body2"
+                    color="text.primary"
+                  >
+                    ${cartItem.price}
+                  </Typography>
+                  <AddReductItemCart
+                    _id={cartItem._id}
+                    quantity={cartItem.quantity}
                   />
-                  {/* </div> */}
-                </ListItemAvatar>
-                <div style={{ flexDirection: "column" }}>
-                  <ListItemText
-                    primary={cartItem.title}
-                    // secondary={
-
-                    // }
-                  />
-                  <Box sx={{ display: "flex", flexDirection: "column" }}>
-                    <Typography
-                      sx={{ display: "inline", alignSelf: "left" }}
-                      component="span"
-                      variant="body2"
-                      color="text.primary"
-                    >
-                      ${cartItem.price}
-                    </Typography>
-                    <br style={{ marginBottom: "5px" }} />
-                    <AddReductItemCart
-                      _id={cartItem._id}
-                      //   marginRight="auto"
-                      quantity={cartItem.quantity}
-                    />
-                  </Box>
-                </div>
-              </ListItem>
-            ))}
-      </List>
+                </Box>
+              </div>
+            </ListItem>
+          ))}
+        </List>
+      )}
     </Box>
   );
 
   return (
     <Box sx={{ flexGrow: 0 }}>
-      {/* <MenuItem> */}
       <Button
-        fontSize="inherit"
         size="large"
         aria-label="show My Cart"
         color="inherit"
         onClick={toggleDrawer(true)}
       >
-        <p>MY CART</p>
+        <span>MY CART</span>
         {cartLength > 0 ? (
-          <>
-            <Badge badgeContent={cartLength} color="error">
-              <ShoppingCartIcon />
-            </Badge>
-            <br />
-            <br />
-            <br />
-          </>
+          <Badge badgeContent={cartLength} color="error" sx={{ ml: 1 }}>
+            <ShoppingCartIcon />
+          </Badge>
         ) : (
-          <ShoppingCartOutlinedIcon />
+          <ShoppingCartOutlinedIcon sx={{ ml: 1 }} />
         )}
       </Button>
-      <Drawer
-        //   anchor={}
-        open={drawerState}
-        onClose={toggleDrawer(false)}
-      >
+      <Drawer open={drawerState} onClose={toggleDrawer(false)}>
         <div>
           <p
             style={{
@@ -150,7 +118,6 @@ const MyCartDrawer = () => {
         <Divider />
         {list()}
       </Drawer>
-      {/* </MenuItem> */}
     </Box>
   );
 };

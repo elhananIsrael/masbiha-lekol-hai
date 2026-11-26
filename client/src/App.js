@@ -1,250 +1,274 @@
-import { useState, useEffect } from "react";
-import Home from "./pages/Home";
-import About from "./pages/About";
+import React, { useState, useEffect, useMemo, useCallback } from "react";
+import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import "./App.css";
 import MyContext from "./MyContext";
 import MyAppBar from "./components/MyAppBar/MyAppBar";
-import React from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import Home from "./pages/Home";
+import About from "./pages/About";
 import ProductDetails from "./pages/ProductDetails";
 import Admin from "./pages/Admin";
-// import { BrowserRouter as Router, Routes, Route, Link } from "react-router-dom";
+import CartPage from "./pages/Cart";
 
-const getAllCategories = (productsArray) => {
-  const Categories = productsArray
-    .map((p) => p.category)
-    .filter((value, index, array) => array.indexOf(value) === index);
-  return Categories;
-};
+const CART_STORAGE_KEY = "masbiha_cart_v1";
+const SHIPPING_FEE = 9.99;
+
+const getAllCategories = (productsArray) =>
+  Array.from(
+    new Set(productsArray.map((p) => p.category).filter(Boolean))
+  );
 
 const getPricesRange = (productsArray) => {
-  const Prices = productsArray
-    .map((p) => p.price)
-    .filter((value, index, array) => array.indexOf(value) === index);
-  let minPrice = Math.min(...Prices);
-  let maxPrice = Math.max(...Prices);
-
-  // console.log(
-  //   "minPrice: " + Math.floor(minPrice) + " maxPrice: " + Math.ceil(maxPrice)
-  // );
-  return [Math.floor(minPrice), Math.ceil(maxPrice)];
+  if (!productsArray || productsArray.length === 0) {
+    return [0, 100];
+  }
+  const prices = productsArray
+    .map((p) => Number(p.price))
+    .filter((p) => Number.isFinite(p));
+  if (prices.length === 0) {
+    return [0, 100];
+  }
+  return [Math.floor(Math.min(...prices)), Math.ceil(Math.max(...prices))];
 };
 
-// let localPricesRange = [0, 100];
+const loadStoredCart = () => {
+  try {
+    const raw = localStorage.getItem(CART_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed
+      : {};
+  } catch {
+    return {};
+  }
+};
 
 function App() {
   const [productsArr, setProductsArr] = useState([]);
-  const [cartLength, setCartLength] = useState(0);
-  const [total, setTotal] = useState(0);
-  const [totalPrice, setTotalPrice] = useState(0);
-  const [shipping, setShipping] = useState(9.99);
-  const [allCategories, setAllCategories] = useState([]);
-  const [pricesRange, setPricesRange] = useState([0, 100]);
+  const [cartQuantities, setCartQuantities] = useState(loadStoredCart);
+  const [isLoading, setIsLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(null);
   const [pricesRangeLocal, setPricesRangeLocal] = useState([0, 100]);
   const [sortBy, setSortBy] = useState("sortAlphabeticallyAZ");
   const [filterBy_categories, setFilterBy_categories] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
 
-  const getIndex = (arr, key) => {
-    for (var i = 0; i < arr.length; i++) {
-      if (arr[i]._id === key) {
-        return i;
+  const allCategories = useMemo(
+    () => getAllCategories(productsArr),
+    [productsArr]
+  );
+
+  const pricesRange = useMemo(
+    () => getPricesRange(productsArr),
+    [productsArr]
+  );
+
+  useEffect(() => {
+    setPricesRangeLocal(pricesRange);
+  }, [pricesRange]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartQuantities));
+    } catch {
+      // Ignore storage quota / privacy mode errors
+    }
+  }, [cartQuantities]);
+
+  const getAllProductsFromServer = useCallback(async () => {
+    setIsLoading(true);
+    setFetchError(null);
+    try {
+      const response = await fetch("/api/products");
+      if (!response.ok) {
+        throw new Error(`Server responded with status ${response.status}`);
       }
+      const productsFromDB = await response.json();
+      setProductsArr(Array.isArray(productsFromDB) ? productsFromDB : []);
+    } catch (error) {
+      console.error("Error fetching products:", error);
+      setFetchError(error.message || "Failed to load products");
+    } finally {
+      setIsLoading(false);
     }
-    return -1; //to handle the case where the value doesn't exist
-  };
-
-  ////////////////////////////////////////
-  const updateCart = (productsArr) => {
-    // let tempCartArr = {};
-    let tempCartLength = 0;
-    let tempTotalPrice = 0;
-    let tempShipping = 9.99;
-    let tempTotal = 0;
-    for (let index = 0; index < productsArr.length; index++) {
-      if (productsArr[index].quantity > 0) {
-        tempCartLength++;
-        // tempCartArr = [...tempCartArr, productsArr[index]];
-        tempTotalPrice += +(
-          productsArr[index].quantity * productsArr[index].price
-        ).toFixed(2);
-      }
-    }
-
-    if (tempCartLength === 0) tempTotal = 0;
-    else tempTotal = +(tempTotalPrice + tempShipping).toFixed(2);
-    setTotalPrice(tempTotalPrice.toFixed(2));
-    setShipping(tempShipping.toFixed(2));
-    setTotal(tempTotal.toFixed(2));
-    setCartLength(tempCartLength);
-  };
-
-  const getAllProductsFromServer = () => {
-    fetch("/api/products")
-      .then((response) => {
-        // console.log(response);
-        return response.json();
-      })
-      .then((productsFromDB) => {
-        setProductsArr(productsFromDB);
-        updateCart(productsFromDB);
-
-        // setProductsArrShow(productsFromDB);
-        const tempAllCategories = getAllCategories(productsFromDB);
-
-        setAllCategories(tempAllCategories);
-        const tempPricesRange = getPricesRange(productsFromDB);
-        setPricesRange(tempPricesRange);
-        setPricesRangeLocal(tempPricesRange);
-        // localPricesRange = tempPricesRange;
-      })
-      .catch((error) => {
-        console.log("fetch error", error);
-      });
-  };
-
-  const addItemQuantity = (_id) => {
-    let cartProduct = null;
-    productsArr
-      .filter((product) => product._id === _id)
-      .map((item) => {
-        cartProduct = item;
-        return true;
-      });
-    let cartProductIndex = null;
-    if (cartProduct !== null) {
-      cartProductIndex = getIndex(productsArr, _id);
-      const newQuantity = cartProduct.quantity + 1;
-      const newCartItem = { ...cartProduct, quantity: newQuantity };
-      let newCartArr = [...productsArr];
-      newCartArr[cartProductIndex] = newCartItem;
-      setProductsArr(newCartArr);
-      const options = {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ quantity: newQuantity }),
-      };
-      fetch(`/api/products/${_id}`, options)
-        .then((response) => response.json())
-        .then((productUpdated) => {
-          // console.log("productUpdated", productUpdated);
-          // newCartArr[cartProductIndex] = productUpdated;
-          // setProductsArr(newCartArr);
-          updateCart(newCartArr);
-        })
-        .catch((error) => {
-          console.log("fetch error", error);
-        });
-    }
-  };
-
-  const removeItemQuantity = (_id) => {
-    let cartProduct = null;
-    productsArr
-      .filter((product) => product._id === _id)
-      .map((item) => {
-        cartProduct = item;
-        return true;
-      });
-    let cartProductIndex = null;
-    if (cartProduct !== null) {
-      cartProductIndex = getIndex(productsArr, _id);
-      // console.log(cartProductIndex);
-    }
-    if (cartProduct != null && cartProduct.quantity >= 1) {
-      const newQuantity = cartProduct.quantity - 1;
-      const newCartItem = { ...cartProduct, quantity: newQuantity };
-      let newCartArr = [...productsArr];
-      newCartArr[cartProductIndex] = newCartItem;
-      setProductsArr(newCartArr);
-      const options = {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ quantity: newQuantity }),
-      };
-      fetch(`/api/products/${_id}`, options)
-        .then((response) => response.json())
-        .then((productUpdated) => {
-          // console.log("productUpdated", productUpdated);
-          // newCartArr[cartProductIndex] = productUpdated;
-          // setProductsArr(newCartArr);
-          updateCart(newCartArr);
-        })
-        .catch((error) => {
-          console.log("fetch error", error);
-        });
-    }
-  };
-
-  const removeProduct = (_id) => {
-    fetch(`/api/products/${_id}`, { method: "DELETE" })
-      .then((response) => {
-        // console.log(response);
-        return response.json();
-      })
-      .then((result) => {
-        let newCartArr = [...productsArr];
-        setProductsArr(newCartArr.filter((product) => product._id !== _id));
-        updateCart(newCartArr.filter((product) => product._id !== _id));
-        if (newCartArr.filter((product) => product._id !== _id).length === 0) {
-          setTimeout(getAllProductsFromServer, 5000);
-        }
-      })
-      .catch((error) => {
-        console.log("fetch error", error);
-      });
-  };
+  }, []);
 
   useEffect(() => {
     getAllProductsFromServer();
+  }, [getAllProductsFromServer]);
+
+  const updateItemQuantity = useCallback((_id, delta) => {
+    setCartQuantities((prev) => {
+      const current = Number(prev[_id]) || 0;
+      const next = Math.max(0, current + delta);
+      if (next === 0) {
+        const { [_id]: _removed, ...rest } = prev;
+        return rest;
+      }
+      return { ...prev, [_id]: next };
+    });
   }, []);
+
+  const addItemQuantity = useCallback(
+    (_id) => updateItemQuantity(_id, 1),
+    [updateItemQuantity]
+  );
+
+  const removeItemQuantity = useCallback(
+    (_id) => updateItemQuantity(_id, -1),
+    [updateItemQuantity]
+  );
+
+  const clearCart = useCallback(() => {
+    setCartQuantities({});
+  }, []);
+
+  const createProduct = useCallback(async (productData) => {
+    const response = await fetch("/api/products", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(productData),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      throw new Error(
+        payload.errors?.join(", ") || payload.message || "Failed to create product"
+      );
+    }
+    setProductsArr((prev) => [...prev, payload]);
+    return payload;
+  }, []);
+
+  const updateProduct = useCallback(async (_id, productData) => {
+    const response = await fetch(`/api/products/${_id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(productData),
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      throw new Error(
+        payload.errors?.join(", ") || payload.message || "Failed to update product"
+      );
+    }
+    setProductsArr((prev) =>
+      prev.map((item) => (item._id === _id ? payload : item))
+    );
+    return payload;
+  }, []);
+
+  const removeProduct = useCallback(async (_id) => {
+    const response = await fetch(`/api/products/${_id}`, {
+      method: "DELETE",
+    });
+    const payload = await response.json();
+    if (!response.ok) {
+      throw new Error(payload.message || "Failed to delete product");
+    }
+    setProductsArr((prev) => prev.filter((item) => item._id !== _id));
+    setCartQuantities((prev) => {
+      if (!( _id in prev)) return prev;
+      const { [_id]: _removed, ...rest } = prev;
+      return rest;
+    });
+    return payload;
+  }, []);
+
+  const cartItems = useMemo(
+    () =>
+      productsArr
+        .filter((product) => (cartQuantities[product._id] || 0) > 0)
+        .map((product) => ({
+          ...product,
+          quantity: cartQuantities[product._id],
+        })),
+    [productsArr, cartQuantities]
+  );
+
+  const cartLength = cartItems.length;
+
+  const { totalPrice, shipping, total } = useMemo(() => {
+    const subtotal = cartItems.reduce(
+      (sum, item) => sum + Number(item.price) * item.quantity,
+      0
+    );
+    const totalAmount = cartLength === 0 ? 0 : subtotal + SHIPPING_FEE;
+    return {
+      totalPrice: subtotal.toFixed(2),
+      shipping: SHIPPING_FEE.toFixed(2),
+      total: totalAmount.toFixed(2),
+    };
+  }, [cartItems, cartLength]);
+
+  const contextValue = useMemo(
+    () => ({
+      productsArr,
+      setProductsArr,
+      isLoading,
+      fetchError,
+      reloadProducts: getAllProductsFromServer,
+      createProduct,
+      updateProduct,
+      removeProduct,
+      cartQuantities,
+      cartItems,
+      cartLength,
+      addItemQuantity,
+      removeItemQuantity,
+      updateItemQuantity,
+      clearCart,
+      pricesRange,
+      pricesRangeLocal,
+      setPricesRangeLocal,
+      allCategories,
+      filterBy_categories,
+      setFilterBy_categories,
+      sortBy,
+      setSortBy,
+      searchQuery,
+      setSearchQuery,
+      totalPrice,
+      shipping,
+      total,
+    }),
+    [
+      productsArr,
+      isLoading,
+      fetchError,
+      getAllProductsFromServer,
+      createProduct,
+      updateProduct,
+      removeProduct,
+      cartQuantities,
+      cartItems,
+      cartLength,
+      addItemQuantity,
+      removeItemQuantity,
+      updateItemQuantity,
+      clearCart,
+      pricesRange,
+      pricesRangeLocal,
+      allCategories,
+      filterBy_categories,
+      sortBy,
+      searchQuery,
+      totalPrice,
+      shipping,
+      total,
+    ]
+  );
 
   return (
     <Router>
-      <MyContext.Provider
-        value={[
-          productsArr,
-          setProductsArr,
-          cartLength,
-          addItemQuantity,
-          removeItemQuantity,
-          pricesRange,
-          pricesRangeLocal,
-          filterBy_categories,
-          setPricesRangeLocal,
-          sortBy,
-          setSortBy,
-          totalPrice,
-          shipping,
-          total,
-        ]}
-      >
+      <MyContext.Provider value={contextValue}>
         <MyAppBar />
-        {/* A <Routes> looks through its children <Route>s and
-            renders the first one that matches the current URL. */}
         <div className="myBody">
           <Routes>
-            <Route
-              path="/"
-              element={
-                <Home
-                  productsArr={productsArr}
-                  allCategories={allCategories}
-                  setFilterBy_categories={setFilterBy_categories}
-                />
-              }
-            />
-            <Route
-              path="/products/:_id"
-              element={<ProductDetails productsArr={productsArr} />}
-            />
+            <Route path="/" element={<Home />} />
+            <Route path="/products/:_id" element={<ProductDetails />} />
             <Route path="/about" element={<About />} />
-            <Route
-              path="/admin"
-              element={<Admin productsArr={productsArr} />}
-            />
-            {/* <Route path="/users">
-            <Users />
-          </Route> */}
+            <Route path="/admin" element={<Admin />} />
+            <Route path="/cart" element={<CartPage />} />
           </Routes>
         </div>
       </MyContext.Provider>

@@ -1,23 +1,26 @@
 import "./AddReductItemCart.css";
-import { useContext } from "react";
-import MyContext from "../../MyContext";
+import { useShopContext } from "../../MyContext";
 import ButtonGroup from "@mui/material/ButtonGroup";
 import Button from "@mui/material/Button";
 import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
 import Typography from "@mui/material/Typography";
 
-function AddReductItemCart({ _id, marginRight, quantity }) {
-  const [, , , addItemQuantity, removeItemQuantity, , , , , , , , , ,] =
-    useContext(MyContext);
+function AddReductItemCart({ _id, quantity }) {
+  const { cartQuantities, addItemQuantity, removeItemQuantity } =
+    useShopContext();
+  const displayQuantity =
+    quantity !== undefined ? Number(quantity) : cartQuantities[_id] || 0;
 
   return (
     <ButtonGroup
       size="small"
       variant="outlined"
-      aria-label="outlined button group"
+      aria-label="Cart quantity controls"
     >
       <Button
+        aria-label="Decrease quantity"
+        disabled={displayQuantity <= 0}
         onClick={() => {
           removeItemQuantity(_id);
         }}
@@ -31,11 +34,12 @@ function AddReductItemCart({ _id, marginRight, quantity }) {
           variant="caption"
           display="block"
         >
-          {+quantity}
+          {displayQuantity}
         </Typography>
       </Button>
 
       <Button
+        aria-label="Increase quantity"
         onClick={() => {
           addItemQuantity(_id);
         }}
