@@ -7,6 +7,7 @@ const rateLimit = require("express-rate-limit");
 require("dotenv").config();
 
 const app = express();
+app.set("trust proxy", 1);
 
 // Middleware
 app.use(cors());
@@ -368,20 +369,119 @@ app.get("*", (req, res) => {
   }
 });
 
+const redactMongoUri = (text) => {
+  if (typeof text !== "string") return text;
+  return text.replace(/(mongodb(?:\+srv)?:\/\/)([^@\s/]+)@/gi, "$1<redacted>@");
+};
+
+const summarizeError = (err) => {
+  if (!err) return null;
+  if (typeof err !== "object") return redactMongoUri(String(err));
+  const summary = {
+    name: err.name,
+    message: redactMongoUri(err.message),
+  };
+  if (err.code !== undefined) summary.code = err.code;
+  if (err.syscall !== undefined) summary.syscall = err.syscall;
+  if (err.hostname !== undefined) summary.hostname = err.hostname;
+  return summary;
+};
+
+const formatMongoError = (err) => {
+  const details = summarizeError(err) || { message: "Unknown MongoDB error" };
+  if (err && err.cause !== undefined) {
+    details.cause = summarizeError(err.cause);
+  }
+  const servers = err && err.reason && err.reason.servers;
+  if (servers instanceof Map) {
+    details.servers = {};
+    for (const [address, desc] of servers.entries()) {
+      details.servers[address] = {
+        type: desc && desc.type,
+        error: desc && desc.error ? summarizeError(desc.error) : null,
+      };
+    }
+  } else if (servers && typeof servers === "object") {
+    details.servers = {};
+    for (const [address, desc] of Object.entries(servers)) {
+      details.servers[address] = {
+        type: desc && desc.type,
+        error: desc && desc.error ? summarizeError(desc.error) : null,
+      };
+    }
+  }
+  return details;
+};
+
+const resolveMongoConfig = (env = process.env) => {
+  const mongoUrl = env.MONGO_URL ? env.MONGO_URL.trim() : "";
+  const dbUser = env.DB_USER ? env.DB_USER.trim() : "";
+  const dbPass = env.DB_PASS || "";
+  const dbHost = env.DB_HOST ? env.DB_HOST.trim() : "";
+  const dbName = env.DB_NAME ? env.DB_NAME.trim() : "";
+  const dbEntries = {
+    DB_USER: dbUser,
+    DB_PASS: dbPass,
+    DB_HOST: dbHost,
+    DB_NAME: dbName,
+  };
+  const presentDbKeys = Object.keys(dbEntries).filter((k) => Boolean(dbEntries[k]));
+  const warnings = [];
+
+  if (mongoUrl) {
+    if (presentDbKeys.length > 0) {
+      warnings.push(
+        `Both MONGO_URL and ${presentDbKeys.join(", ")} are set; using MONGO_URL. Consider keeping a single source of truth.`
+      );
+    }
+    return { url: mongoUrl, source: "MONGO_URL", warnings };
+  }
+
+  if (presentDbKeys.length > 0) {
+    const missingDbKeys = Object.keys(dbEntries).filter((k) => !dbEntries[k]);
+    if (missingDbKeys.length > 0) {
+      throw new Error(
+        `Incomplete MongoDB configuration: missing ${missingDbKeys.join(", ")}`
+      );
+    }
+    if (/%[0-9A-Fa-f]{2}/.test(dbPass)) {
+      warnings.push(
+        "DB_PASS appears to contain a percent-encoded sequence (e.g. %40). Because encodeURIComponent is applied automatically, use the raw password in your environment variables."
+      );
+    }
+    return {
+      url: `mongodb+srv://${encodeURIComponent(dbUser)}:${encodeURIComponent(dbPass)}@${dbHost}/${dbName}?retryWrites=true&w=majority`,
+      source: "DB_*",
+      warnings,
+    };
+  }
+
+  return {
+    url: "mongodb://localhost:27017/masbiha_lekol_hay",
+    source: "local_default",
+    warnings,
+  };
+};
+
 // Database connection and server bootstrap
-const { DB_USER, DB_PASS, DB_HOST, DB_NAME, MONGO_URL, PORT } = process.env;
-
-const mongo_url =
-  MONGO_URL ||
-  (DB_USER && DB_PASS && DB_HOST && DB_NAME
-    ? `mongodb+srv://${DB_USER}:${DB_PASS}@${DB_HOST}/${DB_NAME}?retryWrites=true&w=majority`
-    : "mongodb://localhost:27017/masbiha_lekol_hay");
-
-const port = PORT || 5000;
+const port = process.env.PORT || 5000;
 
 if (require.main === module) {
+  let mongoConfig;
+  try {
+    mongoConfig = resolveMongoConfig(process.env);
+  } catch (err) {
+    console.error("Invalid MongoDB configuration:", err.message);
+    process.exit(1);
+  }
+
+  for (const warning of mongoConfig.warnings) {
+    console.warn("MongoDB config warning:", warning);
+  }
+  console.log(`Connecting to MongoDB using source: ${mongoConfig.source}`);
+
   mongoose
-    .connect(mongo_url)
+    .connect(mongoConfig.url)
     .then(async () => {
       console.log("Connected successfully to MongoDB.");
       await InitProducts();
@@ -390,8 +490,20 @@ if (require.main === module) {
       });
     })
     .catch((err) => {
-      console.error("Failed to connect to MongoDB:", err.message);
+      console.error(
+        "Failed to connect to MongoDB:",
+        JSON.stringify(formatMongoError(err), null, 2)
+      );
+      process.exit(1);
     });
 }
 
-module.exports = { app, Product, escapeRegex, validateProductPayload };
+module.exports = {
+  app,
+  Product,
+  escapeRegex,
+  validateProductPayload,
+  resolveMongoConfig,
+  formatMongoError,
+  redactMongoUri,
+};
